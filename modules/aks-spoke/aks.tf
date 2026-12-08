@@ -113,6 +113,7 @@ resource "azurerm_kubernetes_cluster" "aks" {
 
 # Spot: scales from zero, cheap, can be evicted. Stateless/batch only.
 resource "azurerm_kubernetes_cluster_node_pool" "spot" {
+  count                 = var.enable_spot_pool ? 1 : 0
   name                  = "spot"
   kubernetes_cluster_id = azurerm_kubernetes_cluster.aks.id
   vm_size               = var.spot_vm_size

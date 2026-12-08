@@ -63,6 +63,12 @@ variable "spot_vm_size" {
   default = "Standard_D2as_v5"
 }
 
+variable "enable_spot_pool" {
+  description = "Spot user pool. Free-trial subscriptions can't use Spot VMs, so it's off by default."
+  type        = bool
+  default     = false
+}
+
 variable "spot_max_count" {
   type    = number
   default = 2

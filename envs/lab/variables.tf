@@ -35,6 +35,12 @@ variable "ci_push_principal_id" {
   default     = null
 }
 
+variable "enable_spot_pool" {
+  description = "Spot user pool (not available on free-trial subscriptions)."
+  type        = bool
+  default     = false
+}
+
 variable "enable_firewall" {
   description = "Hub Azure Firewall Basic + forced tunnelling. ~$0.40/hr. Turn OFF after the session."
   type        = bool

@@ -58,6 +58,7 @@ module "spoke" {
   ingress_ip            = local.ingress_ip
   hub                   = module.hub
   egress_via_firewall   = var.enable_firewall
+  enable_spot_pool      = var.enable_spot_pool
   admin_group_object_id = var.admin_group_object_id
   admin_source_ip       = var.admin_source_ip
   ci_push_principal_id  = var.ci_push_principal_id
