@@ -50,7 +50,7 @@ jobs:
         working-directory: ${{ env.WORKDIR }}
         run: terraform apply -input=false tfplan
       - name: Azure login (for post-apply CLI steps)
-        uses: azure/login@v2
+        uses: azure/login@v3
         with:
           client-id: ${{ vars.AZURE_CLIENT_ID_APPLY }}
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
