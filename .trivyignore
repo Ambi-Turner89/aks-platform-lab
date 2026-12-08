@@ -1,0 +1,3 @@
+# Accepted risks for the LAB. Add a check ID on its own line ONLY with a comment saying why
+# and what compensates for it. Reviewed in PRs like code. Example:
+# AVD-AZU-XXXX   # ACR Basic has no private endpoint (Premium-only) - see docs/adr/0005

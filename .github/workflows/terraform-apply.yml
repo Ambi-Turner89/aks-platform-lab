@@ -1,0 +1,60 @@
+name: terraform-apply
+# Merge to main => plan + apply, gated by the 'lab' environment (you approve in the GitHub UI).
+on:
+  push:
+    branches: [main]
+    paths: ["envs/**", "modules/**"]
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: terraform-lab   # never two applies at once
+  cancel-in-progress: false
+
+env:
+  ARM_USE_OIDC: "true"
+  ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+  ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+  TF_IN_AUTOMATION: "true"
+  WORKDIR: envs/lab
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    environment: lab
+    env:
+      ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID_APPLY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_wrapper: false   # so `terraform output -raw` is clean for scripts
+      - name: Write tfvars from repo variables
+        env: { LAB_TFVARS: "${{ vars.LAB_TFVARS }}" }
+        run: printf '%s\n' "$LAB_TFVARS" > $WORKDIR/terraform.tfvars
+      - name: init
+        working-directory: ${{ env.WORKDIR }}
+        run: >
+          terraform init -input=false
+          -backend-config="resource_group_name=${{ vars.TFSTATE_RG }}"
+          -backend-config="storage_account_name=${{ vars.TFSTATE_ACCOUNT }}"
+          -backend-config="container_name=tfstate"
+          -backend-config="key=lab.tfstate"
+      - name: plan
+        working-directory: ${{ env.WORKDIR }}
+        run: terraform plan -input=false -lock-timeout=5m -out=tfplan
+      - name: apply
+        working-directory: ${{ env.WORKDIR }}
+        run: terraform apply -input=false tfplan
+      - name: Azure login (for post-apply CLI steps)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID_APPLY }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Enable Gateway API ingress (not yet in azurerm)
+        working-directory: ${{ env.WORKDIR }}
+        run: ../../scripts/post-apply.sh

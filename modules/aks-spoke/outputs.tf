@@ -1,0 +1,12 @@
+output "resource_group_name" { value = azurerm_resource_group.spoke.name }
+output "location"            { value = var.location }
+output "aks_id"              { value = azurerm_kubernetes_cluster.aks.id }
+output "aks_name"            { value = azurerm_kubernetes_cluster.aks.name }
+output "oidc_issuer_url"     { value = azurerm_kubernetes_cluster.aks.oidc_issuer_url }
+output "acr_login_server"    { value = azurerm_container_registry.acr.login_server }
+output "acr_name"            { value = azurerm_container_registry.acr.name }
+output "key_vault_id"        { value = azurerm_key_vault.kv.id }
+output "key_vault_name"      { value = azurerm_key_vault.kv.name }
+output "ingress_ip"          { value = var.ingress_ip }
+output "flux_extension_id"   { value = azurerm_kubernetes_cluster_extension.flux.id }
+output "tenant_id"           { value = data.azurerm_client_config.current.tenant_id }

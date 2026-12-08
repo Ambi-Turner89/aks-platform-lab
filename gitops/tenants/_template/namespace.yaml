@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: TEAMNAME
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/warn: restricted
+    platform.lab/gateway-access: "true"
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: TEAMNAME-app
+  annotations:
+    azure.workload.identity/client-id: ${TEAMNAME_client_id}   # injected by Flux from Terraform output

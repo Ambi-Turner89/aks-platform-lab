@@ -1,0 +1,11 @@
+# Copy to terraform.tfvars (git-ignored) for local runs.
+# In GitHub Actions these come from repository variables (see docs/setup.md).
+subscription_id       = "00000000-0000-0000-0000-000000000000"
+owner                 = "stephen"
+alert_email           = "you@example.com"
+admin_group_object_id = "00000000-0000-0000-0000-000000000000"   # Entra group: aks-lab-admins
+ci_push_principal_id  = "00000000-0000-0000-0000-000000000000"   # bootstrap output
+gitops_repo_url       = "https://github.com/<you>/aks-platform-lab"
+admin_source_ip       = "203.0.113.10"   # curl ifconfig.me ; or null
+enable_firewall       = false
+policy_effect         = "Audit"

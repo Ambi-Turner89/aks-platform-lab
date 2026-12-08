@@ -1,0 +1,67 @@
+name: app-build
+# Build -> scan -> push -> bump the GitOps tag. Nothing unscanned reaches the registry.
+on:
+  push:
+    branches: [main]
+    paths: ["app/**"]
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: write        # push a branch with the new image tag
+  pull-requests: write   # open the deploy PR (merging it = approving the release)
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      IMAGE: ${{ vars.ACR_LOGIN_SERVER }}/demo-api:${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build image
+        run: docker build -t "$IMAGE" app/
+
+      - name: Scan image (fail on fixable HIGH/CRITICAL)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: ${{ env.IMAGE }}
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "1"
+
+      - name: Generate SBOM
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: ${{ env.IMAGE }}
+          format: cyclonedx
+          output: sbom.cdx.json
+      - uses: actions/upload-artifact@v4
+        with: { name: sbom, path: sbom.cdx.json }
+
+      - name: Azure login (push identity, OIDC)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID_PUSH }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Push to ACR
+        run: |
+          az acr login --name "${{ vars.ACR_LOGIN_SERVER }}"
+          docker push "$IMAGE"
+
+      - name: Open deploy PR that bumps the GitOps image tag (merge = release; Flux deploys)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          BRANCH="deploy/demo-api-${GITHUB_SHA::7}"
+          git config user.name  "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git checkout -b "$BRANCH"
+          sed -i "s/newTag: .*/newTag: \"${GITHUB_SHA}\"   # CI updates this to the scanned image's git SHA/" gitops/tenants/demo/app/kustomization.yaml
+          git commit -am "deploy(demo-api): ${GITHUB_SHA::7}"
+          git push origin "$BRANCH"
+          gh pr create --base main --head "$BRANCH" \
+            --title "Deploy demo-api ${GITHUB_SHA::7}" \
+            --body "Image built, scanned by Trivy (no fixable HIGH/CRITICAL) and pushed to ACR. SBOM attached to the workflow run. Merge to release."

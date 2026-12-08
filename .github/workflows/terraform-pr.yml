@@ -1,0 +1,73 @@
+name: terraform-pr
+# Every infra change is a PR: lint, security-scan, and a plan posted for review. Read-only identity.
+on:
+  pull_request:
+    paths: ["envs/**", "modules/**", ".github/workflows/terraform-*.yml"]
+
+permissions:
+  id-token: write       # OIDC to Azure
+  contents: read
+  pull-requests: write  # post the plan as a comment
+
+env:
+  ARM_USE_OIDC: "true"
+  ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID_PLAN }}
+  ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+  ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+  TF_IN_AUTOMATION: "true"
+  WORKDIR: envs/lab
+
+jobs:
+  static-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - name: terraform fmt
+        run: terraform fmt -check -recursive
+      - uses: terraform-linters/setup-tflint@v4
+      - name: tflint
+        run: tflint --init && tflint --recursive
+      - name: IaC security scan (Trivy)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: config
+          scan-ref: .
+          severity: CRITICAL,HIGH
+          exit-code: "1"
+          trivyignores: .trivyignore
+
+  plan:
+    needs: static-checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - name: Write tfvars from repo variables
+        env: { LAB_TFVARS: "${{ vars.LAB_TFVARS }}" }
+        run: printf '%s\n' "$LAB_TFVARS" > $WORKDIR/terraform.tfvars
+      - name: init
+        working-directory: ${{ env.WORKDIR }}
+        run: >
+          terraform init -input=false
+          -backend-config="resource_group_name=${{ vars.TFSTATE_RG }}"
+          -backend-config="storage_account_name=${{ vars.TFSTATE_ACCOUNT }}"
+          -backend-config="container_name=tfstate"
+          -backend-config="key=lab.tfstate"
+      - name: validate
+        working-directory: ${{ env.WORKDIR }}
+        run: terraform validate
+      - name: plan
+        id: plan
+        working-directory: ${{ env.WORKDIR }}
+        run: |
+          terraform plan -input=false -no-color -lock-timeout=5m -out=tfplan | tee plan.txt
+      - name: Comment plan on PR
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const plan = fs.readFileSync('${{ env.WORKDIR }}/plan.txt', 'utf8');
+            const body = '### Terraform plan (`envs/lab`)\n<details><summary>Show</summary>\n\n```\n' +
+                         plan.slice(-60000) + '\n```\n</details>';
+            await github.rest.issues.createComment({ ...context.repo, issue_number: context.issue.number, body });

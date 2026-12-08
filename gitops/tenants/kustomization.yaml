@@ -1,0 +1,6 @@
+# Self-service: a team copies _template to <name>/, adds itself here, and adds a
+# matching entry to `tenants` in envs/lab. One PR, reviewed by the platform team.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - demo

@@ -1,0 +1,4 @@
+# Platform team reviews guardrails; tenants own their folder.
+*                         @OWNER
+/modules/                 @OWNER
+/gitops/tenants/base/     @OWNER

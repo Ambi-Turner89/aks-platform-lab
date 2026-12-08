@@ -1,0 +1,31 @@
+# Shared ingress, owned by the platform team. Internal load balancer ONLY:
+# reachable from the VNet (and via hub firewall DNAT from the admin IP), never directly from the internet.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: ingress
+  labels:
+    pod-security.kubernetes.io/enforce: baseline
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: shared
+  namespace: ingress
+spec:
+  gatewayClassName: approuting-istio
+  infrastructure:
+    annotations:
+      service.beta.kubernetes.io/azure-load-balancer-internal: "true"
+      service.beta.kubernetes.io/azure-load-balancer-internal-subnet: snet-ingress
+      service.beta.kubernetes.io/azure-load-balancer-ipv4: ${ingress_ip}
+  listeners:
+    - name: http
+      protocol: HTTP
+      port: 80
+      allowedRoutes:
+        namespaces:
+          from: Selector
+          selector:
+            matchLabels:
+              platform.lab/gateway-access: "true"
