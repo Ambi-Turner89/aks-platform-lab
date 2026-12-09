@@ -78,8 +78,8 @@ locals {
     # Read-only: PR plans + nightly drift detection
     plan = {
       subjects = {
-        pr    = "repo:${var.github_repo}:pull_request"
-        main  = "repo:${var.github_repo}:ref:refs/heads/main"
+        pr   = "repo:${var.github_repo}:pull_request"
+        main = "repo:${var.github_repo}:ref:refs/heads/main"
       }
     }
     # Write: only from the protected 'lab' environment (required reviewer = you)
@@ -137,9 +137,9 @@ resource "azurerm_role_definition" "aks_command_invoke" {
 # plan: read everything, lock state, read AKS cluster metadata (azurerm needs listClusterUserCredential).
 resource "azurerm_role_assignment" "plan" {
   for_each = {
-    reader     = { scope = data.azurerm_subscription.current.id, role = "Reader" }
-    aks_user   = { scope = data.azurerm_subscription.current.id, role = "Azure Kubernetes Service Cluster User Role" }
-    state      = { scope = azurerm_storage_account.state.id, role = "Storage Blob Data Contributor" }
+    reader   = { scope = data.azurerm_subscription.current.id, role = "Reader" }
+    aks_user = { scope = data.azurerm_subscription.current.id, role = "Azure Kubernetes Service Cluster User Role" }
+    state    = { scope = azurerm_storage_account.state.id, role = "Storage Blob Data Contributor" }
   }
   scope                = each.value.scope
   role_definition_name = each.value.role
@@ -160,12 +160,12 @@ resource "azurerm_role_assignment" "apply" {
   principal_id         = azurerm_user_assigned_identity.gh["apply"].principal_id
 }
 
-output "tenant_id"            { value = data.azurerm_client_config.current.tenant_id }
-output "subscription_id"      { value = var.subscription_id }
+output "tenant_id" { value = data.azurerm_client_config.current.tenant_id }
+output "subscription_id" { value = var.subscription_id }
 output "state_resource_group" { value = azurerm_resource_group.state.name }
 output "state_storage_account" { value = azurerm_storage_account.state.name }
-output "client_id_plan"       { value = azurerm_user_assigned_identity.gh["plan"].client_id }
-output "client_id_apply"      { value = azurerm_user_assigned_identity.gh["apply"].client_id }
-output "client_id_push"       { value = azurerm_user_assigned_identity.gh["push"].client_id }
+output "client_id_plan" { value = azurerm_user_assigned_identity.gh["plan"].client_id }
+output "client_id_apply" { value = azurerm_user_assigned_identity.gh["apply"].client_id }
+output "client_id_push" { value = azurerm_user_assigned_identity.gh["push"].client_id }
 output "command_invoke_role_definition_id" { value = azurerm_role_definition.aks_command_invoke.role_definition_resource_id }
-output "push_principal_id"    { value = azurerm_user_assigned_identity.gh["push"].principal_id }
+output "push_principal_id" { value = azurerm_user_assigned_identity.gh["push"].principal_id }

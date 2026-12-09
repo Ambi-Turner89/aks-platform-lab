@@ -64,10 +64,10 @@ module "spoke" {
 
   command_invoke_role_definition_id = var.command_invoke_role_definition_id
 
-  ci_push_principal_id  = var.ci_push_principal_id
-  kubernetes_version    = var.kubernetes_version
-  policy_effect         = var.policy_effect
-  alert_email           = var.alert_email
+  ci_push_principal_id = var.ci_push_principal_id
+  kubernetes_version   = var.kubernetes_version
+  policy_effect        = var.policy_effect
+  alert_email          = var.alert_email
 }
 
 module "tenant" {

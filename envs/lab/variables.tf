@@ -10,8 +10,8 @@ variable "prefix" {
   default = "akslab"
 }
 
-variable "owner"        { type = string }
-variable "alert_email"  { type = string }
+variable "owner" { type = string }
+variable "alert_email" { type = string }
 
 variable "monthly_budget" {
   type    = number
