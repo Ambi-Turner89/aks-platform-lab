@@ -35,25 +35,9 @@ resource "azurerm_role_assignment" "admins_cluster_admin" {
 }
 
 # `az aks command invoke` runs kubectl inside the private cluster.
-# Custom role with only the two actions it needs, instead of Contributor.
-resource "azurerm_role_definition" "command_invoke" {
-  name        = "AKS Command Invoke (${var.name})"
-  scope       = azurerm_resource_group.spoke.id
-  description = "Run az aks command invoke against clusters in this resource group."
-
-  permissions {
-    actions = [
-      "Microsoft.ContainerService/managedClusters/read",
-      "Microsoft.ContainerService/managedClusters/runcommand/action",
-      "Microsoft.ContainerService/managedClusters/commandResults/read",
-    ]
-  }
-
-  assignable_scopes = [azurerm_resource_group.spoke.id]
-}
-
+# The custom role is defined once in /bootstrap (an Owner action); the pipeline only assigns it.
 resource "azurerm_role_assignment" "admins_command_invoke" {
   scope              = azurerm_kubernetes_cluster.aks.id
-  role_definition_id = azurerm_role_definition.command_invoke.role_definition_resource_id
+  role_definition_id = var.command_invoke_role_definition_id
   principal_id       = var.admin_group_object_id
 }

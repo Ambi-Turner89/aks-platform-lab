@@ -10,8 +10,8 @@ variable "prefix" {
   default = "akslab"
 }
 
-variable "owner"        { type = string }
-variable "alert_email"  { type = string }
+variable "owner" { type = string }
+variable "alert_email" { type = string }
 
 variable "monthly_budget" {
   type    = number
@@ -20,6 +20,11 @@ variable "monthly_budget" {
 
 variable "admin_group_object_id" {
   description = "Object ID of the Entra group 'aks-lab-admins' (you are a member)."
+  type        = string
+}
+
+variable "command_invoke_role_definition_id" {
+  description = "From bootstrap output: the 'AKS Command Invoke' custom role ID."
   type        = string
 }
 

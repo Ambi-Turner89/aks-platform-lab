@@ -184,7 +184,8 @@ Then add `local_auth_reference = "flux-git-auth"` to the `git_repository` block 
 
 ## Troubleshooting first runs
 - **`AuthorizationFailed` in Actions:** role assignments take up to 5 minutes to propagate after bootstrap. Re-run.
-- **OIDC "no matching federated identity":** `github_repo` in bootstrap must match `owner/repo` exactly (case-sensitive), and the apply job must use environment `lab`.
+- **OIDC "No matching federated identity record found for presented assertion subject 'repo:Owner@123/repo@456:...'":** GitHub now puts immutable owner/repo IDs in the token subject for newer repos. Copy the part between `repo:` and the next `:` from the error into `github_repo` in `bootstrap/terraform.tfvars` (e.g. `Owner@123/repo@456`) and re-apply bootstrap.
+- **OIDC "no matching federated identity" (other):** `github_repo` in bootstrap must match `owner/repo` exactly (case-sensitive), and the apply job must use environment `lab`.
 - **Key Vault 403 from your laptop:** your public IP changed. Update `admin_source_ip`.
 - **Spot pool stuck at 0 with pending pods:** Spot quota is 0, or capacity is unavailable. Check the pending pod's events with `./scripts/k.sh describe pod ...`.
 - **Bootstrap fails creating the container with 403:** your data-plane role is still propagating. Wait a minute and run `terraform apply` again.

@@ -129,31 +129,31 @@ resource "azurerm_monitor_alert_prometheus_rule_group" "slo" {
   tags                = var.tags
 
   rule {
-    alert      = "TenantDeploymentDegraded"
-    enabled    = true
-    severity   = 2
-    for        = "PT5M"
-    expression = "kube_deployment_status_replicas_available{namespace!~\"kube-system|flux-system|gatekeeper-system|aks-istio-system|ingress\"} < kube_deployment_spec_replicas{namespace!~\"kube-system|flux-system|gatekeeper-system|aks-istio-system|ingress\"}"
+    alert       = "TenantDeploymentDegraded"
+    enabled     = true
+    severity    = 2
+    for         = "PT5M"
+    expression  = "kube_deployment_status_replicas_available{namespace!~\"kube-system|flux-system|gatekeeper-system|aks-istio-system|ingress\"} < kube_deployment_spec_replicas{namespace!~\"kube-system|flux-system|gatekeeper-system|aks-istio-system|ingress\"}"
     annotations = { description = "Deployment {{ $labels.namespace }}/{{ $labels.deployment }} has fewer available replicas than desired for 5m." }
     action { action_group_id = azurerm_monitor_action_group.platform.id }
   }
 
   rule {
-    alert      = "PodCrashLooping"
-    enabled    = true
-    severity   = 3
-    for        = "PT5M"
-    expression = "increase(kube_pod_container_status_restarts_total[15m]) > 3"
+    alert       = "PodCrashLooping"
+    enabled     = true
+    severity    = 3
+    for         = "PT5M"
+    expression  = "increase(kube_pod_container_status_restarts_total[15m]) > 3"
     annotations = { description = "{{ $labels.namespace }}/{{ $labels.pod }} restarted >3 times in 15m." }
     action { action_group_id = azurerm_monitor_action_group.platform.id }
   }
 
   rule {
-    alert      = "NodeNotReady"
-    enabled    = true
-    severity   = 1
-    for        = "PT5M"
-    expression = "kube_node_status_condition{condition=\"Ready\",status=\"true\"} == 0"
+    alert       = "NodeNotReady"
+    enabled     = true
+    severity    = 1
+    for         = "PT5M"
+    expression  = "kube_node_status_condition{condition=\"Ready\",status=\"true\"} == 0"
     annotations = { description = "Node {{ $labels.node }} not Ready for 5m." }
     action { action_group_id = azurerm_monitor_action_group.platform.id }
   }

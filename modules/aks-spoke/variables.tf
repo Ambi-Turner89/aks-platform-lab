@@ -1,6 +1,6 @@
-variable "name"     { type = string }
+variable "name" { type = string }
 variable "location" { type = string }
-variable "tags"     { type = map(string) }
+variable "tags" { type = map(string) }
 
 variable "address_space" {
   type    = string
@@ -36,6 +36,11 @@ variable "admin_group_object_id" {
   type        = string
 }
 
+variable "command_invoke_role_definition_id" {
+  description = "Resource ID of the 'AKS Command Invoke' custom role (bootstrap output)."
+  type        = string
+}
+
 variable "admin_source_ip" {
   description = "Your public IP. Only used for the Key Vault firewall so you can seed secrets. null = Key Vault fully private."
   type        = string
@@ -55,12 +60,12 @@ variable "kubernetes_version" {
 
 variable "system_vm_size" {
   type    = string
-  default = "Standard_D2s_v5"
+  default = "Standard_D2s_v7"
 }
 
 variable "spot_vm_size" {
   type    = string
-  default = "Standard_D2s_v5"
+  default = "Standard_D2s_v7"
 }
 
 variable "enable_spot_pool" {

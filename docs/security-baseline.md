@@ -7,7 +7,7 @@ Each control: what it is, where it's enforced in code, and how to verify it your
 | 1 | Private API server, no public FQDN | `aks-spoke/aks.tf` `private_cluster_*` | `az aks show ... --query apiServerAccessProfile` |
 | 2 | Entra-only auth, local accounts disabled | `aks.tf` `local_account_disabled` | `az aks get-credentials --admin` fails |
 | 3 | Azure RBAC for Kubernetes; humans via groups only | `identity.tf`, `tenant/main.tf` | `az role assignment list --scope <aks id>` shows groups only |
-| 4 | Least-privilege break-glass (custom role: command invoke only) | `identity.tf` | Role definition has 3 actions |
+| 4 | Least-privilege break-glass (custom role: command invoke only) | `bootstrap/main.tf` (defined), `identity.tf` (assigned) | Role definition has 3 actions; pipeline cannot create roles |
 | 5 | No inbound internet on any subnet | `network.tf` NSGs | Portal → NSG rules |
 | 6 | Ingress via **internal** LB only; external only via firewall DNAT from admin IP | `gitops/platform/ingress.yaml`, `hub/firewall.tf` | `k.sh get svc -n ingress` → no public IP |
 | 7 | Egress allow-list at hub firewall (when on), logged | `hub/firewall.tf`, `envs/lab/main.tf` | `AZFWApplicationRule \| where Action=="Deny"` |
