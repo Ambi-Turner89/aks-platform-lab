@@ -4,6 +4,9 @@ subscription_id       = "00000000-0000-0000-0000-000000000000"
 owner                 = "stephen"
 alert_email           = "you@example.com"
 admin_group_object_id = "00000000-0000-0000-0000-000000000000"   # Entra group: aks-lab-admins
+
+command_invoke_role_definition_id = "/subscriptions/<sub>/providers/Microsoft.Authorization/roleDefinitions/<guid>" # bootstrap output
+
 ci_push_principal_id  = "00000000-0000-0000-0000-000000000000"   # bootstrap output
 gitops_repo_url       = "https://github.com/<you>/aks-platform-lab"
 admin_source_ip       = "203.0.113.10"   # curl ifconfig.me ; or null

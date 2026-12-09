@@ -115,6 +115,25 @@ resource "azurerm_federated_identity_credential" "gh" {
   subject             = each.value.subject
 }
 
+# ---------- Platform custom roles (defined once by an Owner; pipelines only ASSIGN them) ----------
+# `az aks command invoke` needs only these actions. Defining roles is a privileged, rare action,
+# so it lives here rather than giving the pipeline identity roleDefinitions/write.
+resource "azurerm_role_definition" "aks_command_invoke" {
+  name        = "AKS Command Invoke"
+  scope       = data.azurerm_subscription.current.id
+  description = "Run az aks command invoke (kubectl inside private clusters). Nothing else."
+
+  permissions {
+    actions = [
+      "Microsoft.ContainerService/managedClusters/read",
+      "Microsoft.ContainerService/managedClusters/runcommand/action",
+      "Microsoft.ContainerService/managedClusters/commandResults/read",
+    ]
+  }
+
+  assignable_scopes = [data.azurerm_subscription.current.id]
+}
+
 # plan: read everything, lock state, read AKS cluster metadata (azurerm needs listClusterUserCredential).
 resource "azurerm_role_assignment" "plan" {
   for_each = {
@@ -148,4 +167,5 @@ output "state_storage_account" { value = azurerm_storage_account.state.name }
 output "client_id_plan"       { value = azurerm_user_assigned_identity.gh["plan"].client_id }
 output "client_id_apply"      { value = azurerm_user_assigned_identity.gh["apply"].client_id }
 output "client_id_push"       { value = azurerm_user_assigned_identity.gh["push"].client_id }
+output "command_invoke_role_definition_id" { value = azurerm_role_definition.aks_command_invoke.role_definition_resource_id }
 output "push_principal_id"    { value = azurerm_user_assigned_identity.gh["push"].principal_id }

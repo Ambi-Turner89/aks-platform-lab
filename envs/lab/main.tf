@@ -61,6 +61,9 @@ module "spoke" {
   enable_spot_pool      = var.enable_spot_pool
   admin_group_object_id = var.admin_group_object_id
   admin_source_ip       = var.admin_source_ip
+
+  command_invoke_role_definition_id = var.command_invoke_role_definition_id
+
   ci_push_principal_id  = var.ci_push_principal_id
   kubernetes_version    = var.kubernetes_version
   policy_effect         = var.policy_effect

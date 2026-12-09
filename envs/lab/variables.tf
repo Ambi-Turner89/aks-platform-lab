@@ -23,6 +23,11 @@ variable "admin_group_object_id" {
   type        = string
 }
 
+variable "command_invoke_role_definition_id" {
+  description = "From bootstrap output: the 'AKS Command Invoke' custom role ID."
+  type        = string
+}
+
 variable "admin_source_ip" {
   description = "Your home public IP (curl ifconfig.me). Used ONLY for the Key Vault firewall and firewall DNAT. null = no public paths at all."
   type        = string
