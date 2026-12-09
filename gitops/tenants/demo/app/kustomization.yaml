@@ -7,4 +7,4 @@ resources:
 images:
   - name: demo-api
     newName: ${acr_login_server}/demo-api
-    newTag: "bootstrap"   # CI updates this to the scanned image's git SHA
+    newTag: "7b89400b4235c6a5873858483ee82a400644597c"   # CI updates this to the scanned image's git SHA
