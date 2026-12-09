@@ -54,7 +54,7 @@ resource "azurerm_kubernetes_cluster" "aks" {
   default_node_pool {
     name                         = "system"
     vm_size                      = var.system_vm_size
-    node_count                   = 1 # PROD: 3 across availability zones, autoscaling on
+    node_count                   = 2 # 2x2 vCPU fills the free-trial 4 vCPU quota. PROD: 3 across zones + autoscaling
     vnet_subnet_id               = azurerm_subnet.nodes.id
     os_sku                       = "AzureLinux"
     os_disk_type                 = "Managed"

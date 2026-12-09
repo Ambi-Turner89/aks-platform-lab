@@ -153,6 +153,7 @@ resource "azurerm_role_assignment" "apply" {
   for_each = {
     contributor = { scope = data.azurerm_subscription.current.id, role = "Contributor" }
     rbac_admin  = { scope = data.azurerm_subscription.current.id, role = "Role Based Access Control Administrator" }
+    policy      = { scope = data.azurerm_subscription.current.id, role = "Resource Policy Contributor" }
     state       = { scope = azurerm_storage_account.state.id, role = "Storage Blob Data Contributor" }
   }
   scope                = each.value.scope
