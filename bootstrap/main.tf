@@ -39,6 +39,9 @@ resource "azurerm_resource_group" "state" {
   tags     = { purpose = "terraform-state", managed_by = "terraform-bootstrap" }
 }
 
+# trivy:ignore:AZU-0012 Accepted (lab): GitHub-hosted runners use unpredictable IPs, so a network
+# allow-list would lock CI out of state. Compensating: Entra-only (shared keys off), RBAC to 3 identities,
+# TLS1.2, versioning + soft delete. PROD: private endpoint + self-hosted runners in the VNet.
 resource "azurerm_storage_account" "state" {
   name                            = "tfstate${random_string.sa.result}"
   resource_group_name             = azurerm_resource_group.state.name
