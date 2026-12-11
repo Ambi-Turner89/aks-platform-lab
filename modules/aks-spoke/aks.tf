@@ -66,6 +66,8 @@ resource "azurerm_kubernetes_cluster" "aks" {
 
     upgrade_settings {
       max_surge = "1"
+      # Set by AKS on the CLI-created pool. Unsetting it FORCES CLUSTER REPLACEMENT in azurerm.
+      undrainable_node_behavior = "Schedule"
     }
   }
 
