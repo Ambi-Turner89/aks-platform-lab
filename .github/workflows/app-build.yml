@@ -17,7 +17,7 @@ jobs:
     env:
       IMAGE: ${{ vars.ACR_LOGIN_SERVER }}/demo-api:${{ github.sha }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Build image
         run: docker build -t "$IMAGE" app/
