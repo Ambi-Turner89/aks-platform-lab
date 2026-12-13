@@ -1,4 +1,5 @@
 output "resource_group_name" { value = azurerm_resource_group.spoke.name }
+output "resource_group_id" { value = azurerm_resource_group.spoke.id }
 output "location" { value = var.location }
 output "aks_id" { value = azurerm_kubernetes_cluster.aks.id }
 output "aks_name" { value = azurerm_kubernetes_cluster.aks.name }

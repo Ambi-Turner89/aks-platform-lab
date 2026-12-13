@@ -1,0 +1,5 @@
+# Store and check out text files with LF everywhere (stops CRLF warnings on Windows;
+# bash scripts must have LF to run in CI).
+* text=auto eol=lf
+*.png binary
+*.zip binary

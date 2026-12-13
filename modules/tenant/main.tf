@@ -10,12 +10,11 @@ resource "azurerm_user_assigned_identity" "app" {
 
 # Trust ONE service account in ONE namespace. Nothing else can use this identity.
 resource "azurerm_federated_identity_credential" "app" {
-  name                = "fic-${var.name}-${var.service_account}"
-  resource_group_name = var.resource_group_name
-  parent_id           = azurerm_user_assigned_identity.app.id
-  audience            = ["api://AzureADTokenExchange"]
-  issuer              = var.oidc_issuer_url
-  subject             = "system:serviceaccount:${var.name}:${var.service_account}"
+  name      = "fic-${var.name}-${var.service_account}"
+  parent_id = azurerm_user_assigned_identity.app.id
+  audience  = ["api://AzureADTokenExchange"]
+  issuer    = var.oidc_issuer_url
+  subject   = "system:serviceaccount:${var.name}:${var.service_account}"
 }
 
 # Lab: one shared vault. PROD: a vault per tenant (or per app), so this scope is the whole vault.

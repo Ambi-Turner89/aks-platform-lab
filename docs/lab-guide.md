@@ -40,6 +40,23 @@ Then check the audit trail: Log Analytics → `AKSAuditAdmin | take 20`. Your co
 
 **Say it:** "Nightly drift detection turns clickops into a ticket instead of a surprise during the next apply."
 
+## Module 4b: Clickops vs code (a "temporary" NSG rule)
+Goal: feel why Terraform shops avoid hand changes, and practise the break-glass → reconcile loop.
+
+1. **Do it the old way.** Add a "temporary" rule by hand (harmless: allows a documentation-only IP):
+   ```bash
+   az network nsg rule create -g rg-akslab-centralus --nsg-name nsg-akslab-centralus-ingress \
+     -n TEMP-debug --priority 3000 --access Allow --protocol Tcp --direction Inbound \
+     --source-address-prefixes 203.0.113.10/32 --destination-port-ranges 8080
+   ```
+2. **Get caught.** Actions → `drift-detection` → Run workflow. An issue opens showing Terraform wants to *delete* `TEMP-debug`.
+3. **See the danger.** Run `terraform-apply` (any unrelated change would do this). The rule silently disappears. Imagine the app team was mid-debug.
+4. **Do it properly.** In a PR, add a `temporary_nsg_rules` variable to `modules/aks-spoke` and a `dynamic "security_rule"` block that renders it (each rule with a `ticket` and `expires` note). Add the same rule via `LAB_TFVARS`. Review the plan (exactly 1 rule added), merge, approve.
+5. **Remove it properly.** A second PR empties the list. Drift check is clean.
+6. **Discuss:** inline `security_rule` blocks (Terraform owns the *whole* rule list, so hand-added rules get removed) vs separate `azurerm_network_security_rule` resources (Terraform ignores rules it doesn't manage, so drift goes unnoticed). Which would you choose, and why?
+
+**Say it:** "Changes go through code by default. In an emergency I'll make a break-glass change, then codify or revert it the same day, and drift detection proves we're back in sync."
+
 ## Module 5: Secure image supply chain
 1. Edit `app/main.go`, push to main, and watch `app-build`: build → **Trivy scan** → SBOM → push with the OIDC push identity → **deploy PR**.
 2. Break it on purpose: change the Dockerfile base to an old image (e.g. `golang:1.16` in the final stage). The scan should fail and nothing gets pushed.
