@@ -1,5 +1,7 @@
 name: terraform-apply
-# Merge to main => plan + apply, gated by the 'lab' environment (you approve in the GitHub UI).
+# Merge to main => PLAN (read-only identity, shown on the run page) => you review it =>
+# APPLY that exact saved plan after approval in the 'lab' environment.
+# If Azure/state changed in between, Terraform refuses the stale plan instead of applying something unreviewed.
 on:
   push:
     branches: [main]
@@ -11,7 +13,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: terraform-lab   # never two applies at once
+  group: terraform-lab   # never two plan/apply runs at once
   cancel-in-progress: false
 
 env:
@@ -22,16 +24,17 @@ env:
   WORKDIR: envs/lab
 
 jobs:
-  apply:
+  plan:
     runs-on: ubuntu-latest
-    environment: lab
     env:
-      ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID_APPLY }}
+      ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID_PLAN }}   # read-only: planning can never change Azure
+    outputs:
+      changes: ${{ steps.plan.outputs.changes }}
     steps:
       - uses: actions/checkout@v4
       - uses: hashicorp/setup-terraform@v3
         with:
-          terraform_wrapper: false   # so `terraform output -raw` is clean for scripts
+          terraform_wrapper: false
       - name: Write tfvars from repo variables
         env: { LAB_TFVARS: "${{ vars.LAB_TFVARS }}" }
         run: printf '%s\n' "$LAB_TFVARS" > $WORKDIR/terraform.tfvars
@@ -44,9 +47,75 @@ jobs:
           -backend-config="container_name=tfstate"
           -backend-config="key=lab.tfstate"
       - name: plan
+        id: plan
         working-directory: ${{ env.WORKDIR }}
-        run: terraform plan -input=false -lock-timeout=5m -out=tfplan
-      - name: apply
+        run: |
+          set +e
+          terraform plan -input=false -no-color -lock-timeout=5m -detailed-exitcode -out=tfplan > plan.txt
+          code=$?
+          set -e
+          cat plan.txt
+          [ "$code" = "1" ] && exit 1
+          if [ "$code" = "2" ]; then echo "changes=true" >> "$GITHUB_OUTPUT"; else echo "changes=false" >> "$GITHUB_OUTPUT"; fi
+      - name: Show the plan on the run page (what you are approving)
+        working-directory: ${{ env.WORKDIR }}
+        run: |
+          SUMMARY=$(grep -E '^Plan:|^No changes' plan.txt | head -1 || true)
+          {
+            echo "## Terraform plan for \`envs/lab\`"
+            echo
+            echo "**${SUMMARY:-see full plan}**"
+            echo
+            if echo "$SUMMARY" | grep -qE '[1-9][0-9]* to destroy'; then
+              echo "> [!WARNING]"
+              echo "> This plan **destroys or replaces** resources. Read every *must be replaced* / *will be destroyed* line before approving."
+              echo
+            fi
+            echo "### Resources changing"
+            echo '```'
+            grep -E '^  # ' plan.txt || echo "(none)"
+            echo '```'
+            echo "<details><summary>Full plan</summary>"
+            echo
+            echo '```'
+            tail -c 60000 plan.txt
+            echo '```'
+            echo "</details>"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Save the exact plan for the apply job
+        if: steps.plan.outputs.changes == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: tfplan
+          path: ${{ env.WORKDIR }}/tfplan
+          retention-days: 3
+
+  apply:
+    needs: plan
+    if: needs.plan.outputs.changes == 'true'   # no changes => nothing to approve
+    runs-on: ubuntu-latest
+    environment: lab                           # waits here for your approval
+    env:
+      ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID_APPLY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_wrapper: false   # so `terraform output -raw` is clean for scripts
+      - name: init
+        working-directory: ${{ env.WORKDIR }}
+        run: >
+          terraform init -input=false
+          -backend-config="resource_group_name=${{ vars.TFSTATE_RG }}"
+          -backend-config="storage_account_name=${{ vars.TFSTATE_ACCOUNT }}"
+          -backend-config="container_name=tfstate"
+          -backend-config="key=lab.tfstate"
+      - name: Download the reviewed plan
+        uses: actions/download-artifact@v4
+        with:
+          name: tfplan
+          path: ${{ env.WORKDIR }}
+      - name: apply exactly the reviewed plan
         working-directory: ${{ env.WORKDIR }}
         run: terraform apply -input=false tfplan
       - name: Azure login (for post-apply CLI steps)

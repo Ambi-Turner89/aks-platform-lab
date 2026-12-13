@@ -39,9 +39,11 @@ resource "azurerm_resource_group" "state" {
   tags     = { purpose = "terraform-state", managed_by = "terraform-bootstrap" }
 }
 
-# trivy:ignore:AZU-0012 Accepted (lab): GitHub-hosted runners use unpredictable IPs, so a network
-# allow-list would lock CI out of state. Compensating: Entra-only (shared keys off), RBAC to 3 identities,
-# TLS1.2, versioning + soft delete. PROD: private endpoint + self-hosted runners in the VNet.
+# Accepted risk (lab), Trivy AZU-0012 "no network rules": GitHub-hosted runners use unpredictable IPs,
+# so a network allow-list would lock CI out of state. Compensating: Entra-only (shared keys off),
+# RBAC to 3 identities, TLS1.2, versioning + soft delete. PROD: private endpoint + self-hosted runners.
+# The ignore below must sit on the line directly above the resource.
+#trivy:ignore:AZU-0012
 resource "azurerm_storage_account" "state" {
   name                            = "tfstate${random_string.sa.result}"
   resource_group_name             = azurerm_resource_group.state.name
@@ -109,13 +111,12 @@ resource "azurerm_user_assigned_identity" "gh" {
 }
 
 resource "azurerm_federated_identity_credential" "gh" {
-  for_each            = local.fics
-  name                = each.key
-  resource_group_name = azurerm_resource_group.state.name
-  parent_id           = azurerm_user_assigned_identity.gh[each.value.identity].id
-  audience            = ["api://AzureADTokenExchange"]
-  issuer              = local.issuer
-  subject             = each.value.subject
+  for_each  = local.fics
+  name      = each.key
+  parent_id = azurerm_user_assigned_identity.gh[each.value.identity].id
+  audience  = ["api://AzureADTokenExchange"]
+  issuer    = local.issuer
+  subject   = each.value.subject
 }
 
 # ---------- Platform custom roles (defined once by an Owner; pipelines only ASSIGN them) ----------

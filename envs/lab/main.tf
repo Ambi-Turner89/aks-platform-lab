@@ -140,16 +140,19 @@ resource "azurerm_kubernetes_flux_configuration" "platform" {
 
 # ---------- Cost guardrail on every lab resource group ----------
 # One budget per lab resource group (hub holds the firewall, so it gets one too).
-data "azurerm_resource_group" "lab" {
-  for_each   = { hub = module.hub.resource_group_name, spoke = module.spoke.resource_group_name }
-  name       = each.value
-  depends_on = [module.hub, module.spoke]
+# IDs come straight from module outputs. (A data source with depends_on made Terraform
+# re-read it at apply time and plan to REPLACE the budgets on every module change.)
+locals {
+  budget_resource_groups = {
+    hub   = module.hub.resource_group_id
+    spoke = module.spoke.resource_group_id
+  }
 }
 
 resource "azurerm_consumption_budget_resource_group" "lab" {
-  for_each          = data.azurerm_resource_group.lab
+  for_each          = local.budget_resource_groups
   name              = "budget-${local.name}-${each.key}"
-  resource_group_id = each.value.id
+  resource_group_id = each.value
   amount            = each.key == "hub" ? var.monthly_budget / 2 : var.monthly_budget
   time_grain        = "Monthly"
 
